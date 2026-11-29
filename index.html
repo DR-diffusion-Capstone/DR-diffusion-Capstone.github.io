@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DR Grade Editing</title>
+<meta name="description" content="Conditional diffusion synthesis of diabetic retinopathy severity with retinal structure preservation.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Arimo:ital,wght@0,400;0,700;1,400&family=Tinos:ital,wght@0,400;0,700;1,400&display=swap">
+<style>
+:root {
+  --navy: #1C2754; --teal: #1A7F88; --teal-l: #2A9DA8; --red: #B03A2E;
+  --ink: #222631; --muted: #5A6070; --line: #D8DCE5; --soft: #F3F4F7; --bg: #FFFFFF;
+  --vessel-out: #3DFF7A; --vessel-in: #FF4FD8;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 Arimo, Arial, sans-serif; }
+h1, h2, h3 { font-family: Tinos, "Times New Roman", serif; color: var(--navy); line-height: 1.2; }
+a { color: var(--teal); }
+.wrap { max-width: 980px; margin: 0 auto; padding: 0 16px; }
+header { background: var(--navy); color: #fff; padding: 48px 0 40px; text-align: center; }
+header h1 { color: #fff; font-size: clamp(26px, 4.4vw, 40px); margin: 0 0 14px; }
+.authors { font-size: 17px; margin: 0; }
+.affil { font-size: 14px; opacity: .8; margin: 6px 0 20px; }
+.links { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.links a { color: #fff; border: 1px solid rgba(255,255,255,.5); border-radius: 999px; padding: 7px 18px; text-decoration: none; font-size: 14px; }
+.links a:hover { background: rgba(255,255,255,.12); }
+.tldr { font-size: 18px; max-width: 760px; margin: 34px auto 0; text-align: center; }
+section { padding: 34px 0 8px; }
+h2 { font-size: 28px; margin: 0 0 6px; }
+.lead { color: var(--muted); margin: 0 0 18px; }
+.banner { background: #FFF4D6; border: 1px solid #E8C770; color: #6B5200; padding: 10px 14px; border-radius: 8px; font-size: 14px; margin: 0 0 16px; }
+
+/* demo 1 */
+.picker { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+.picker button { padding: 0; border: 2px solid transparent; border-radius: 8px; background: none; cursor: pointer; line-height: 0; }
+.picker button[aria-pressed="true"] { border-color: var(--teal-l); }
+.picker img { width: 56px; height: 56px; border-radius: 6px; }
+.panels { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.panel figcaption { text-align: center; font-weight: 700; margin-bottom: 6px; font-size: 15px; }
+.frame { position: relative; aspect-ratio: 1; border-radius: 10px; overflow: hidden; background: #000; }
+.frame img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.vmask { position: absolute; inset: 0; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; display: none; }
+.show-v .vmask { display: block; }
+.vmask.in { background: var(--vessel-in); opacity: .85; }
+.vmask.out { background: var(--vessel-out); opacity: .9; }
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 24px; margin-top: 16px; }
+.grade { flex: 1 1 320px; }
+.grade label { font-weight: 700; color: var(--navy); }
+input[type=range] { width: 100%; accent-color: var(--teal-l); }
+.ticks { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); padding: 0 4px; }
+.toggle { display: flex; align-items: center; gap: 8px; font-size: 15px; cursor: pointer; }
+.legend { font-size: 13px; color: var(--muted); }
+.sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; margin: 0 4px 0 10px; }
+
+/* demo 2 */
+.swipe { position: relative; max-width: 460px; margin: 0 auto; aspect-ratio: 1; border-radius: 10px; overflow: hidden; background: #000; touch-action: none; user-select: none; }
+.swipe img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.swipe .after { clip-path: inset(0 0 0 50%); }
+.swipe .bar { position: absolute; top: 0; bottom: 0; left: 50%; width: 2px; background: #fff; box-shadow: 0 0 4px rgba(0,0,0,.6); }
+.swipe .knob { position: absolute; top: 50%; left: 50%; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; background: #fff; box-shadow: 0 1px 6px rgba(0,0,0,.4); display: grid; place-items: center; font-size: 15px; color: var(--navy); }
+.swipe .tag { position: absolute; top: 10px; padding: 3px 9px; border-radius: 5px; background: rgba(0,0,0,.55); color: #fff; font-size: 13px; }
+.seg { display: flex; justify-content: center; gap: 6px; margin: 14px 0 0; flex-wrap: wrap; }
+.seg button { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 5px 14px; cursor: pointer; font: inherit; font-size: 14px; }
+.seg button[aria-pressed="true"] { background: var(--navy); color: #fff; border-color: var(--navy); }
+
+video { width: 100%; border-radius: 10px; background: #000; display: block; }
+.steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; counter-reset: s; }
+.step { background: var(--soft); border-radius: 10px; padding: 14px 16px; }
+.step h3 { margin: 0 0 6px; font-size: 19px; }
+.step p { margin: 0; font-size: 15px; }
+.figs { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.figs img { width: 100%; height: auto; display: block; }
+.figs figcaption { font-size: 14px; color: var(--muted); margin-top: 4px; }
+table { border-collapse: collapse; width: 100%; font-size: 15px; }
+th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { color: var(--navy); width: 34%; }
+ul { padding-left: 20px; }
+pre { background: var(--soft); padding: 12px 14px; border-radius: 8px; overflow-x: auto; font-size: 13px; line-height: 1.5; }
+footer { margin-top: 40px; padding: 22px 0 36px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
+@media (max-width: 720px) {
+  .panels { gap: 6px; } .panel figcaption { font-size: 12px; }
+  .steps, .figs { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <h1>Conditional Diffusion Synthesis of Diabetic Retinopathy Severity<br>with Retinal Structure Preservation</h1>
+    <p class="authors">Minjun Kwon<sup>1</sup>, Min Hyuk Lim<sup>1,2,3†</sup></p>
+    <p class="affil"><sup>1</sup> Dept. of Biomedical Engineering, UNIST &nbsp; <sup>2</sup> Graduate School of Health Science &amp; Technology, UNIST &nbsp; <sup>3</sup> Graduate School of AI, UNIST &nbsp; † Corresponding author</p>
+    <nav class="links">
+      <a href="#demo">Interactive demo</a>
+      <a href="#video">30-s video</a>
+      <a href="#method">Method</a>
+      <a href="#results">Results</a>
+    </nav>
+    <p class="tldr">How would <em>this</em> patient's eye look at a higher DR grade? We edit a fundus photo to any grade 0–4: lesions follow the grade, while the eye's own vessels and optic disc stay put.</p>
+  </div>
+</header>
+
+<main class="wrap">
+
+<section id="demo">
+  <h2>Try it: slide the grade</h2>
+  <p class="lead">Pick an eye, then move the slider. Turn on the vessel overlay to see whether each method keeps the input's vessels.</p>
+  <div id="placeholder" class="banner" hidden>Placeholder frames: these edits are fake (dry run). Run <code>make_demo_assets.py</code> on the GPU server to replace them with real model outputs.</div>
+  <div class="picker" id="picker" role="group" aria-label="Choose an eye"></div>
+  <div class="panels" id="panels">
+    <figure class="panel" style="margin:0"><figcaption>Input (grade 0)</figcaption><div class="frame" data-k="input"></div></figure>
+    <figure class="panel" style="margin:0"><figcaption style="color:var(--red)">Ordinal Diffusion</figcaption><div class="frame" data-k="ord"></div></figure>
+    <figure class="panel" style="margin:0"><figcaption style="color:var(--teal)">Ours</figcaption><div class="frame" data-k="ours"></div></figure>
+  </div>
+  <div class="controls">
+    <div class="grade">
+      <label for="g">Target grade: <span id="gval">0</span></label>
+      <input id="g" type="range" min="0" max="4" step="1" value="0">
+      <div class="ticks"><span>0 No DR</span><span>1</span><span>2</span><span>3</span><span>4 PDR</span></div>
+    </div>
+    <label class="toggle"><input type="checkbox" id="vt"> Vessel overlay</label>
+    <span class="legend"><span class="sw" style="background:var(--vessel-in)"></span>input vessels<span class="sw" style="background:var(--vessel-out)"></span>edited-image vessels</span>
+  </div>
+</section>
+
+<section id="swipe">
+  <h2>Same eye, before and after</h2>
+  <p class="lead">Drag the handle to compare the input with our edit at the chosen grade.</p>
+  <div class="swipe" id="sw" aria-label="Before and after comparison">
+    <img id="swA" alt="Input fundus">
+    <img id="swB" class="after" alt="Our edit">
+    <span class="tag" style="left:10px">Input</span>
+    <span class="tag" id="swTag" style="right:10px">Ours, grade 4</span>
+    <div class="bar" id="swBar"></div>
+    <div class="knob" id="swKnob" aria-hidden="true">⇆</div>
+  </div>
+  <div class="seg" id="swGrades" role="group" aria-label="Grade for the after image"></div>
+</section>
+
+<section id="video">
+  <h2>The project in 30 seconds</h2>
+  <p class="lead">The framework step by step, and why the structure map matters. All images are from the public IDRiD test set.</p>
+  <video controls preload="metadata" src="assets/explainer.mp4"></video>
+</section>
+
+<section id="method">
+  <h2>Method</h2>
+  <p class="lead">A pretrained grade-conditioned diffusion model knows what each DR grade looks like, but not what this patient's eye looks like. We add the eye's structure as a second condition.</p>
+  <div class="steps">
+    <div class="step"><h3>1 · Structure map</h3><p>From the input photo we take a lesion-free map: blurred colour plus an LWNet vessel map (20 × 64 × 64).</p></div>
+    <div class="step"><h3>2 · Frozen prior + small add-ons</h3><p>The pretrained Ordinal DiT-L stays frozen. Only LoRA (r = 16) and a zero-initialised structure adapter added to every block are trained (33M parameters).</p></div>
+    <div class="step"><h3>3 · Edit by grade</h3><p>Starting from noise, 50 DDIM steps with classifier-free guidance on the target grade (w = 5) give the same eye at grade 0–4.</p></div>
+  </div>
+</section>
+
+<section id="results">
+  <h2>Results</h2>
+  <p class="lead">61 held-out validation eyes, 3 generation seeds. Baseline: the same Ordinal Diffusion model editing by DDIM inversion (no structure map).</p>
+  <div class="figs">
+    <figure style="margin:0"><img src="assets/vessel_dice.png" alt="Vessel Dice versus requested grade change: ours stays near 0.85, the baseline falls to 0.40" loading="lazy"><figcaption>Vessel Dice vs. input. Ours stays at 0.84–0.86 for every grade change; the baseline falls from 0.89 to 0.40.</figcaption></figure>
+    <figure style="margin:0"><img src="assets/retfound_judge.png" alt="RETFound judge grade by target grade: ours rises to grade 4, the baseline falls at grade 4" loading="lazy"><figcaption>RETFound DR judge (fine-tuned on DDR). Ours rises steadily to grade 4; the baseline peaks at grade 3 and falls at grade 4.</figcaption></figure>
+  </div>
+  <p>A colour-only control (recolouring alone) left the judge score unchanged, so the rise comes from local lesions, not global colour.</p>
+</section>
+
+<section id="details">
+  <h2>Training details</h2>
+  <table>
+    <tr><th>Base model</th><td>Ordinal Diffusion (DiT-L, 24 blocks), pretrained on EyePACS, frozen</td></tr>
+    <tr><th>Trainable</th><td>LoRA r = α = 16 on qkv, proj, fc1, fc2 + structure adapter (33M)</td></tr>
+    <tr><th>Fine-tuning data</th><td>DRLong train 616 + APTOS 2,457 + BRSET 876 = 3,949 images</td></tr>
+    <tr><th>Optimisation</th><td>AdamW, lr 1e-4, batch 16, 5,000 steps; grade dropout 0.1; grade-balanced sampling (1/√n)</td></tr>
+    <tr><th>Sampling</th><td>256 px → VAE latent 4 × 64 × 64; DDIM 50 steps; CFG w = 5</td></tr>
+    <tr><th>Evaluation</th><td>Vessel Dice (LWNet, DRIVE) vs. input; RETFound DR judge fine-tuned on DDR</td></tr>
+  </table>
+</section>
+
+<section id="limits">
+  <h2>Limitations</h2>
+  <ul>
+    <li>Generated lesions are grade-typical textures, not a forecast of where this eye's real lesions will appear.</li>
+    <li>Evaluation covers 61 validation eyes; a one-time test on 91 held-out pairs and a blinded ophthalmologist review are next.</li>
+    <li>Images are 256 px, which limits small lesions such as microaneurysms.</li>
+  </ul>
+</section>
+
+<section id="refs">
+  <h2>References</h2>
+  <pre>[1] J. Ho et al., Denoising diffusion probabilistic models, NeurIPS 2020.
+[2] W. Peebles and S. Xie, Scalable diffusion models with transformers, ICCV 2023.
+[3] E. J. Hu et al., LoRA: Low-rank adaptation of large language models, ICLR 2022.
+[4] Y. Zhou et al., A foundation model for generalizable disease detection from retinal images, Nature 2023.
+[5] A. Galdran et al., State-of-the-art retinal vessel segmentation with minimalistic models, Sci. Rep. 2022.
+[6] T. Li et al., Diagnostic assessment of deep learning algorithms for diabetic retinopathy screening, Inf. Sci. 2019.
+[7] Ordinal Diffusion (base model), MICCAI 2026, arXiv:2602.24013.</pre>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">Demo images: <span id="src">IDRiD test set (CC BY 4.0)</span>, public photos edited by the models; no private hospital images are shown on this page. ICBM Lab, UNIST.</div>
+</footer>
+
+<script>
+(async () => {
+  const $ = (id) => document.getElementById(id);
+  let m;
+  try { m = await (await fetch("assets/demo/manifest.json")).json(); }
+  catch (e) { $("picker").textContent = "Demo frames not found (assets/demo/manifest.json)."; return; }
+  if (m.placeholder) $("placeholder").hidden = false;
+  if (m.source) $("src").textContent = m.source.replace(", grade 0", "");
+
+  let eye = 0, g = 0, swg = 4;
+  const frames = [...document.querySelectorAll("#panels .frame")];
+
+  // Build image + two vessel layers once per frame box
+  frames.forEach((f) => {
+    f.innerHTML = '<img alt=""><div class="vmask in"></div><div class="vmask out"></div>';
+  });
+  const setMask = (el, url) => { el.style.webkitMaskImage = el.style.maskImage = `url("${url}")`; };
+
+  function draw() {
+    const d = m.eyes[eye].dir;
+    frames.forEach((f) => {
+      const k = f.dataset.k, name = k === "input" ? "input" : `${k}_g${g}`;
+      const img = f.querySelector("img");
+      img.src = `${d}/${name}.jpg`;
+      img.alt = k === "input" ? "Input fundus" : `${k === "ours" ? "Ours" : "Ordinal Diffusion"} at grade ${g}`;
+      setMask(f.querySelector(".vmask.in"), `${d}/input_v.png`);
+      const out = f.querySelector(".vmask.out");
+      out.style.visibility = k === "input" ? "hidden" : "visible";
+      setMask(out, `${d}/${name}_v.png`);
+    });
+    $("gval").textContent = g;
+    $("swA").src = `${d}/input.jpg`;
+    $("swB").src = `${d}/ours_g${swg}.jpg`;
+    $("swTag").textContent = `Ours, grade ${swg}`;
+  }
+
+  // Eye picker
+  m.eyes.forEach((e, i) => {
+    const b = document.createElement("button");
+    b.setAttribute("aria-pressed", i === 0);
+    b.setAttribute("aria-label", e.label);
+    b.innerHTML = `<img src="${e.dir}/input.jpg" alt="">`;
+    b.onclick = () => { eye = i; [...$("picker").children].forEach((c, j) => c.setAttribute("aria-pressed", j === i)); draw(); };
+    $("picker").appendChild(b);
+  });
+
+  $("g").oninput = (e) => { g = +e.target.value; draw(); };
+  $("vt").onchange = (e) => $("panels").classList.toggle("show-v", e.target.checked);
+
+  // Swipe comparison
+  for (let k = 1; k <= 4; k++) {
+    const b = document.createElement("button");
+    b.textContent = `Grade ${k}`;
+    b.setAttribute("aria-pressed", k === swg);
+    b.onclick = () => { swg = k; [...$("swGrades").children].forEach((c, j) => c.setAttribute("aria-pressed", j + 1 === k)); draw(); };
+    $("swGrades").appendChild(b);
+  }
+  const sw = $("sw");
+  const setPos = (x) => {
+    const r = sw.getBoundingClientRect(), p = Math.min(100, Math.max(0, ((x - r.left) / r.width) * 100));
+    $("swB").style.clipPath = `inset(0 0 0 ${p}%)`;
+    $("swBar").style.left = $("swKnob").style.left = `${p}%`;
+  };
+  let drag = false;
+  sw.addEventListener("pointerdown", (e) => { drag = true; sw.setPointerCapture(e.pointerId); setPos(e.clientX); });
+  sw.addEventListener("pointermove", (e) => drag && setPos(e.clientX));
+  sw.addEventListener("pointerup", () => (drag = false));
+
+  draw();
+})();
+</script>
+</body>
+</html>

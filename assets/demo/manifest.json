@@ -1,0 +1,48 @@
+{
+ "placeholder": false,
+ "source": "IDRiD test set (CC BY 4.0), grade 0",
+ "images": [
+  "IDRiD_052",
+  "IDRiD_075",
+  "IDRiD_092",
+  "IDRiD_069",
+  "IDRiD_037",
+  "IDRiD_093"
+ ],
+ "settings": {
+  "ours": "osf_lfF_nofov, CFG w=5.0",
+  "ordinal": "DDIM inversion t=1.0, w=3.0"
+ },
+ "eyes": [
+  {
+   "dir": "assets/demo/eye0",
+   "label": "Eye 1",
+   "grade": 0
+  },
+  {
+   "dir": "assets/demo/eye1",
+   "label": "Eye 2",
+   "grade": 0
+  },
+  {
+   "dir": "assets/demo/eye2",
+   "label": "Eye 3",
+   "grade": 0
+  },
+  {
+   "dir": "assets/demo/eye3",
+   "label": "Eye 4",
+   "grade": 0
+  },
+  {
+   "dir": "assets/demo/eye4",
+   "label": "Eye 5",
+   "grade": 0
+  },
+  {
+   "dir": "assets/demo/eye5",
+   "label": "Eye 6",
+   "grade": 0
+  }
+ ]
+}
